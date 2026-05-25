@@ -1,0 +1,10 @@
+<VirtualHost {{ zabbix_web_primary_ip }}:80>
+    ServerName {{ zabbix_web_fqdn }}
+
+    DocumentRoot /var/www/html
+
+    RedirectMatch ^/$ /zabbix/
+
+    ErrorLog ${APACHE_LOG_DIR}/zabbix-ip_error.log
+    CustomLog ${APACHE_LOG_DIR}/zabbix-ip_access.log combined
+</VirtualHost>

@@ -1,0 +1,86 @@
+---
+- name: Install phpIPAM required packages
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - git
+      - mariadb-client
+      - php
+      - php-cli
+      - php-common
+      - php-mysql
+      - php-gd
+      - php-curl
+      - php-mbstring
+      - php-xml
+      - php-gmp
+      - php-ldap
+      - php-zip
+      - php-bcmath
+      - php-pear
+    state: present
+    update_cache: true
+
+- name: Ensure phpIPAM install parent directory exists
+  ansible.builtin.file:
+    path: "{{ phpipam_install_dir | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Clone phpIPAM repository
+  ansible.builtin.git:
+    repo: "https://github.com/phpipam/phpipam.git"
+    dest: "{{ phpipam_install_dir }}"
+    version: "{{ phpipam_version }}"
+    recursive: true
+    update: false
+
+- name: Set phpIPAM ownership
+  ansible.builtin.file:
+    path: "{{ phpipam_install_dir }}"
+    owner: www-data
+    group: www-data
+    recurse: true
+
+- name: Deploy phpIPAM config.php
+  ansible.builtin.template:
+    src: config.php.j2
+    dest: "{{ phpipam_install_dir }}/config.php"
+    owner: www-data
+    group: www-data
+    mode: "0640"
+  no_log: true
+
+- name: Check whether phpIPAM DB schema is already imported
+  ansible.builtin.shell: >
+    mysql -h {{ zabbix_db_ip }}
+    -u{{ phpipam_db_user }}
+    -p'{{ phpipam_db_password }}'
+    {{ phpipam_db_name }}
+    -N -e "SHOW TABLES LIKE 'settings';"
+  register: phpipam_schema_check
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: Import phpIPAM initial DB schema
+  ansible.builtin.shell: >
+    mysql -h {{ zabbix_db_ip }}
+    -u{{ phpipam_db_user }}
+    -p'{{ phpipam_db_password }}'
+    {{ phpipam_db_name }}
+    < {{ phpipam_install_dir }}/db/SCHEMA.sql
+  when: phpipam_schema_check.stdout == ""
+  no_log: true
+
+- name: Ensure Apache rewrite module is enabled
+  ansible.builtin.command: a2enmod rewrite
+  changed_when: false
+
+- name: Restart Apache after phpIPAM install
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+    enabled: true

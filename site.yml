@@ -1,0 +1,23 @@
+---
+- name: Configure common settings
+  hosts: zbx_ipam_all
+  become: true
+  roles:
+    - common
+
+- name: Configure Zabbix and phpIPAM database server
+  hosts: zabbix_db
+  become: true
+  roles:
+    - zabbix_db
+    - phpipam_db
+
+- name: Configure Zabbix and phpIPAM web server
+  hosts: zabbix_web
+  become: true
+  roles:
+    #  - netplan_secondary_ip
+    #- zabbix_server
+    #  - zabbix_web
+    - phpipam_web
+    - apache_vhosts

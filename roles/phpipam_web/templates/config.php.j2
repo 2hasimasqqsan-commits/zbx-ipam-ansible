@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * phpIPAM database connection details
+ */
+
+$db['host'] = '{{ zabbix_db_ip }}';
+$db['user'] = '{{ phpipam_db_user }}';
+$db['pass'] = '{{ phpipam_db_password }}';
+$db['name'] = '{{ phpipam_db_name }}';
+$db['port'] = 3306;
+
+/**
+ * Base URL
+ * Using IP-based Apache VirtualHost root.
+ */
+define('BASE', "/");
+
+/**
+ * SSL options for DB connection.
+ * Disabled for local lab environment.
+ */
+$db['ssl'] = false;
+
+$disable_installer = true;
+
+?>

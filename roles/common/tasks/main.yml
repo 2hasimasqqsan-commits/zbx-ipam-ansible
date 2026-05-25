@@ -1,0 +1,80 @@
+---
+- name: Check current timezone
+  ansible.builtin.command: timedatectl show -p Timezone --value
+  register: current_timezone
+  changed_when: false
+
+- name: Set timezone
+  ansible.builtin.command: "timedatectl set-timezone {{ timezone }}"
+  when: current_timezone.stdout != timezone
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install common packages
+  ansible.builtin.apt:
+    name:
+      - vim
+      - curl
+      - wget
+      - git
+      - unzip
+      - tar
+      - net-tools
+      - dnsutils
+      - iproute2
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - qemu-guest-agent
+    state: present
+
+- name: Ensure qemu guest agent is enabled and running
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+
+- name: Set hostname for web server
+  ansible.builtin.hostname:
+    name: "{{ zabbix_web_fqdn }}"
+  when: inventory_hostname in groups['zabbix_web']
+
+- name: Set hostname for db server
+  ansible.builtin.hostname:
+    name: "{{ zabbix_db_fqdn }}"
+  when: inventory_hostname in groups['zabbix_db']
+
+- name: Ensure /etc/hosts has lab host entries
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED ZBX-IPAM HOSTS"
+    block: |
+      {{ zabbix_web_primary_ip }} {{ zabbix_web_fqdn }} zbx-ipam-web01
+      {{ phpipam_web_secondary_ip }} {{ phpipam_web_fqdn }} phpipam-web01
+      {{ zabbix_db_ip }} {{ zabbix_db_fqdn }} zbx-ipam-db01
+
+- name: Ensure localhost entries exist
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.0\.1\s+localhost'
+    line: '127.0.0.1 localhost'
+    state: present
+
+- name: Ensure web server 127.0.1.1 entry
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+'
+    line: '127.0.1.1 {{ zabbix_web_fqdn }} zbx-ipam-web01'
+    state: present
+  when: inventory_hostname in groups['zabbix_web']
+
+- name: Ensure db server 127.0.1.1 entry
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+'
+    line: '127.0.1.1 {{ zabbix_db_fqdn }} zbx-ipam-db01'
+    state: present
+  when: inventory_hostname in groups['zabbix_db']

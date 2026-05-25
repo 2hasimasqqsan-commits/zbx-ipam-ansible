@@ -1,0 +1,54 @@
+---
+- name: Set global Apache ServerName
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/servername.conf
+    content: "ServerName {{ zabbix_web_fqdn }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable global ServerName config
+  ansible.builtin.command: a2enconf servername
+  changed_when: false
+
+- name: Deploy Zabbix IP based VirtualHost
+  ansible.builtin.template:
+    src: zabbix-ip.conf.j2
+    dest: /etc/apache2/sites-available/zabbix-ip.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy phpIPAM IP based VirtualHost
+  ansible.builtin.template:
+    src: phpipam-ip.conf.j2
+    dest: /etc/apache2/sites-available/phpipam-ip.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable Zabbix IP based site
+  ansible.builtin.command: a2ensite zabbix-ip.conf
+  changed_when: false
+
+- name: Enable phpIPAM IP based site
+  ansible.builtin.command: a2ensite phpipam-ip.conf
+  changed_when: false
+
+- name: Disable default Apache site
+  ansible.builtin.command: a2dissite 000-default.conf
+  changed_when: false
+
+- name: Ensure Apache rewrite module is enabled
+  ansible.builtin.command: a2enmod rewrite
+  changed_when: false
+
+- name: Test Apache configuration
+  ansible.builtin.command: apache2ctl configtest
+  changed_when: false
+
+- name: Restart Apache
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+    enabled: true

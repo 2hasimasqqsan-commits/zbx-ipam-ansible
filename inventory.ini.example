@@ -1,0 +1,15 @@
+[zabbix_web]
+zbx-ipam-web01 ansible_host=192.168.56.201
+
+[zabbix_db]
+zbx-ipam-db01 ansible_host=192.168.56.221
+
+[phpipam_web:children]
+zabbix_web
+
+[phpipam_db:children]
+zabbix_db
+
+[zbx_ipam_all:children]
+zabbix_web
+zabbix_db

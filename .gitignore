@@ -1,0 +1,16 @@
+# Ansible secrets / local config
+group_vars/all.yml
+host_vars/*.yml
+*.vault
+vault.yml
+.vault_pass
+vault_pass.txt
+
+# Python / cache
+__pycache__/
+*.pyc
+
+# Logs / temporary files
+*.log
+*.tmp
+inventory.ini

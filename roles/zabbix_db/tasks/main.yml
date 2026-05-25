@@ -1,0 +1,52 @@
+---
+- name: Install MariaDB server and Python MySQL library
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - mariadb-client
+      - python3-pymysql
+    state: present
+    update_cache: true
+
+- name: Ensure MariaDB is enabled and running
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Configure MariaDB bind-address for remote connections
+  ansible.builtin.lineinfile:
+    path: /etc/mysql/mariadb.conf.d/50-server.cnf
+    regexp: '^bind-address\s*='
+    line: 'bind-address = 0.0.0.0'
+    backup: true
+  notify: Restart mariadb
+
+- name: Flush handlers before database operations
+  ansible.builtin.meta: flush_handlers
+
+- name: Create Zabbix database
+  community.mysql.mysql_db:
+    name: "{{ zabbix_db_name }}"
+    state: present
+    encoding: utf8mb4
+    collation: utf8mb4_bin
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Create Zabbix database user for web/server host
+  community.mysql.mysql_user:
+    name: "{{ zabbix_db_user }}"
+    password: "{{ zabbix_db_password }}"
+    host: "{{ zabbix_web_primary_ip }}"
+    priv: "{{ zabbix_db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Create Zabbix database user for localhost
+  community.mysql.mysql_user:
+    name: "{{ zabbix_db_user }}"
+    password: "{{ zabbix_db_password }}"
+    host: "localhost"
+    priv: "{{ zabbix_db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock

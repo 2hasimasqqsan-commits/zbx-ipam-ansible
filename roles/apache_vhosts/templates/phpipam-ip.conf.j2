@@ -1,0 +1,14 @@
+<VirtualHost {{ phpipam_web_secondary_ip }}:80>
+    ServerName {{ phpipam_web_fqdn }}
+
+    DocumentRoot {{ phpipam_install_dir }}
+
+    <Directory {{ phpipam_install_dir }}>
+        Options FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/phpipam-ip_error.log
+    CustomLog ${APACHE_LOG_DIR}/phpipam-ip_access.log combined
+</VirtualHost>
